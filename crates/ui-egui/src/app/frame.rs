@@ -101,7 +101,7 @@ impl WordApp {
         let dropped = self.ribbon_dropped;
         let key = self.windows.window_key();
         let ribbon_out = std::cell::RefCell::new(None);
-        let shell = AppShell::new(key)
+        let shell = if self.windows.embedded() { AppShell::embedded(key) } else { AppShell::new(key) }
             .mode_set(ScreenModeSet::Document)
             .screen_mode(Bind::given(mode))
             .dropped(Bind::given(dropped))

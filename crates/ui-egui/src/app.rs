@@ -211,6 +211,25 @@ impl WordApp {
         self
     }
 
+    /// The app inside a region of another app's window (a host app's tab): one window that shows every document in
+    /// turn, a shell that never frames, moves or closes the OS window, and `key` for its shell state, so two embedded
+    /// apps in one host need two keys.
+    pub fn embedded(mut self, key: &str) -> Self {
+        self.windows.embed(craft::ui::runtime::env::WindowKey::new(key.to_owned()));
+        self
+    }
+
+    /// One window that shows every document in turn, as the web app has: no native window of its own per document.
+    pub fn with_single_window(mut self) -> Self {
+        self.windows.single();
+        self
+    }
+
+    /// Whether the app is drawn inside another app's window ([`WordApp::embedded`]).
+    pub fn is_embedded(&self) -> bool {
+        self.windows.embedded()
+    }
+
     /// Whether saving is a download: the browser keeps the files, so there is no path to write to.
     pub(crate) fn browser_saves(&self) -> bool {
         self.host.files().browser_saves()

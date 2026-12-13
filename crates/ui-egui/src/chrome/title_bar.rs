@@ -49,12 +49,16 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
     // The controls at the end give way in a narrow window (#5886): the step that fits the room the leading controls
     // left in the last pass.
     let step = app.chrome.title_fit.step();
+    // Inside another app's window the bar is the document's strip: that app's own bar has the window's captions.
+    let embedded = app.windows.embedded();
     // The bar runs the leading closure and then the trailing one, never one inside the other
     // (`TitleBar::show_titled`), so each borrow below succeeds.
     let app = RefCell::new(app);
     let (lead, trail) = (std::cell::Cell::new(None), std::cell::Cell::new(None));
     // The bar always names the document, under the OS's own title bar too (prod `chrome.rs:425-471`).
-    let out = TitleBar::new().title_when_native().show_titled(
+    let bar = TitleBar::new().title_when_native();
+    let bar = if embedded { bar.frame(craft::ui::shell::Frame::Native) } else { bar };
+    let out = bar.show_titled(
         ui,
         title,
         |ui, _| {
@@ -82,7 +86,7 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
     {
         let _ = a.run("file.rename", json!({}));
     }
-    if out.close_requested {
+    if out.close_requested && !embedded {
         // The bar never closes the window: the close goes to the OS as its own close button's does, so it passes
         // the unsaved-documents guard.
         let ctx = ui.ctx().clone();

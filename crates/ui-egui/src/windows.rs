@@ -121,6 +121,8 @@ pub struct Windows {
     main_window: Option<WindowId>,
     /// Documents whose window could not open: they get no new window, or every frame would retry.
     failed_open: Vec<u64>,
+    /// Shown inside a region of another app's window ([`WordApp::embedded`]): the key of its shell state.
+    embed_key: Option<WindowKey>,
 }
 
 impl Windows {
@@ -137,6 +139,7 @@ impl Windows {
             root_focused: false,
             main_window: None,
             failed_open: Vec::new(),
+            embed_key: None,
         }
     }
 
@@ -146,9 +149,19 @@ impl Windows {
     }
 
     /// One window for every document, as in the web app.
-    #[cfg(test)]
     pub(crate) fn single(&mut self) {
         self.native = false;
+    }
+
+    /// One window for every document, drawn inside a region of another app's window and keyed `key`.
+    pub(crate) fn embed(&mut self, key: WindowKey) {
+        self.single();
+        self.embed_key = Some(key);
+    }
+
+    /// Whether the app is drawn inside another app's window ([`WordApp::embedded`]).
+    pub(crate) fn embedded(&self) -> bool {
+        self.embed_key.is_some()
     }
 
     /// The key of the window whose state is in [`WordApp`]'s fields.
@@ -175,6 +188,9 @@ impl Windows {
     /// The key of the window drawn now: `main` for the root entry, else one of its own, so two
     /// windows never share a placement or shell key.
     pub(crate) fn window_key(&self) -> WindowKey {
+        if let Some(key) = &self.embed_key {
+            return key.clone();
+        }
         if self.shown == self.root { WindowKey::main() } else { WindowKey::new(format!("window-{}", self.shown.get())) }
     }
 
