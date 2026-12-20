@@ -230,6 +230,14 @@ impl WordApp {
         self.windows.embedded()
     }
 
+    /// `false`: the host draws the menus and the toolbar (it runs commands through [`WordApp::run`] and reads the
+    /// formatting at the selection through the `embed_api` functions), so the app shows the page and its panes
+    /// without its title bar, screen bar, ribbon, status bar and Alt keytips. `true` (the default) shows them.
+    pub fn with_host_chrome(mut self, shown: bool) -> Self {
+        self.windows.set_host_chrome(!shown);
+        self
+    }
+
     /// Whether saving is a download: the browser keeps the files, so there is no path to write to.
     pub(crate) fn browser_saves(&self) -> bool {
         self.host.files().browser_saves()

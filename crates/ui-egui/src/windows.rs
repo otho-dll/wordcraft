@@ -123,6 +123,8 @@ pub struct Windows {
     failed_open: Vec<u64>,
     /// Shown inside a region of another app's window ([`WordApp::embedded`]): the key of its shell state.
     embed_key: Option<WindowKey>,
+    /// The host draws the menus and the toolbar ([`WordApp::with_host_chrome`]): no title bar, ribbon or status bar.
+    host_chrome: bool,
 }
 
 impl Windows {
@@ -140,6 +142,7 @@ impl Windows {
             main_window: None,
             failed_open: Vec::new(),
             embed_key: None,
+            host_chrome: false,
         }
     }
 
@@ -162,6 +165,16 @@ impl Windows {
     /// Whether the app is drawn inside another app's window ([`WordApp::embedded`]).
     pub(crate) fn embedded(&self) -> bool {
         self.embed_key.is_some()
+    }
+
+    /// The host draws the menus and the toolbar in place of the title bar, ribbon and status bar.
+    pub(crate) fn set_host_chrome(&mut self, host: bool) {
+        self.host_chrome = host;
+    }
+
+    /// Whether the host draws the menus and the toolbar ([`WordApp::with_host_chrome`]).
+    pub(crate) fn host_draws_chrome(&self) -> bool {
+        self.host_chrome
     }
 
     /// The key of the window whose state is in [`WordApp`]'s fields.

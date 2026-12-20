@@ -101,27 +101,34 @@ impl WordApp {
         let dropped = self.ribbon_dropped;
         let key = self.windows.window_key();
         let ribbon_out = std::cell::RefCell::new(None);
+        // A host that draws its own menus and toolbar (`WordApp::with_host_chrome(false)`) gets the page and its panes
+        // alone: no title bar, screen bar, ribbon or status bar.
+        let own_chrome = !self.windows.host_draws_chrome();
         let shell = if self.windows.embedded() { AppShell::embedded(key) } else { AppShell::new(key) }
             .mode_set(ScreenModeSet::Document)
             .screen_mode(Bind::given(mode))
             .dropped(Bind::given(dropped))
             .window_title(self.window_title())
             .page(self.ui.backstage, crate::backstage::scope(), |_| None, crate::backstage::show)
-            .title_bar_if(mode != craft::ui::shell::ScreenMode::Focus, WordApp::title_bar_slot_version, chrome::title_bar::show)
-            .top(Slot::new("screenBar").screen_bar(), WordApp::screen_bar_slot_version, chrome::screen_bar::show)
+            .title_bar_if(own_chrome && mode != craft::ui::shell::ScreenMode::Focus, WordApp::title_bar_slot_version, chrome::title_bar::show)
+            .top(Slot::new("screenBar").screen_bar().visible(own_chrome), WordApp::screen_bar_slot_version, chrome::screen_bar::show)
             // The ribbon is a tab strip over a group row: its slots are as tall as it is and stack it. A slot of the
             // default size is one options bar high and lays its content in one line, which put the groups beside the
             // tabs and collapsed every one of them.
-            .top(Slot::new("ribbonDrop").drops().size(SlotSize::Content), WordApp::ribbon_slot_version, |ui, _cx, app: &mut WordApp| {
-                if !stale(app) {
-                    let shown = ribbon::show(app, ui);
-                    // A measuring run lays out no tabs; when the real run then replays, keep the last real output.
-                    if !ui.is_sizing_pass() {
-                        *ribbon_out.borrow_mut() = Some(shown);
+            .top(
+                Slot::new("ribbonDrop").drops().size(SlotSize::Content).visible(own_chrome),
+                WordApp::ribbon_slot_version,
+                |ui, _cx, app: &mut WordApp| {
+                    if !stale(app) {
+                        let shown = ribbon::show(app, ui);
+                        // A measuring run lays out no tabs; when the real run then replays, keep the last real output.
+                        if !ui.is_sizing_pass() {
+                            *ribbon_out.borrow_mut() = Some(shown);
+                        }
                     }
-                }
-            })
-            .top(Slot::new("ribbon").size(SlotSize::Content), WordApp::ribbon_slot_version, |ui, _cx, app: &mut WordApp| {
+                },
+            )
+            .top(Slot::new("ribbon").size(SlotSize::Content).visible(own_chrome), WordApp::ribbon_slot_version, |ui, _cx, app: &mut WordApp| {
                 if !stale(app) {
                     let shown = ribbon::show(app, ui);
                     // A measuring run lays out no tabs; when the real run then replays, keep the last real output.
@@ -133,7 +140,7 @@ impl WordApp {
             // As tall as the bar: a failure's line under the message puts Install below the first line, and a slot of
             // the default size (one options bar high) clips it, so a press on it reached nothing.
             .top(Slot::new("languagePack").size(SlotSize::Content).visible(language_packs::bar_offer(self)), |_| None, language_packs::pack_bar)
-            .status(true, WordApp::status_bar_slot_version, chrome::status_bar::show)
+            .status(own_chrome, WordApp::status_bar_slot_version, chrome::status_bar::show)
             .body(|ui, cx, app: &mut WordApp| {
                 // The main window isn't moved or sized with the keyboard, so Alt+F7 and Alt+F8 pass on to Spelling and
                 // Macros. A dialog is a window of its own and keeps them.
@@ -212,7 +219,10 @@ impl WordApp {
             }
         };
         let screen_bar = out.regions.slots.iter().find(|(slot, _)| *slot == "screenBar").map(|(_, rect)| *rect);
-        crate::keytips::show(ui, self, &ribbon, screen_bar);
+        // With no ribbon there is nothing for the Alt keytips to point at.
+        if own_chrome {
+            crate::keytips::show(ui, self, &ribbon, screen_bar);
+        }
         out.regions
     }
 
