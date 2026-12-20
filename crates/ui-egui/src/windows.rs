@@ -125,6 +125,8 @@ pub struct Windows {
     embed_key: Option<WindowKey>,
     /// The host draws the menus and the toolbar ([`WordApp::with_host_chrome`]): no title bar, ribbon or status bar.
     host_chrome: bool,
+    /// What the File page would have opened while the host draws the chrome: the host shows it its own way.
+    host_requests: Vec<crate::embed_api::HostRequest>,
 }
 
 impl Windows {
@@ -143,6 +145,7 @@ impl Windows {
             failed_open: Vec::new(),
             embed_key: None,
             host_chrome: false,
+            host_requests: Vec::new(),
         }
     }
 
@@ -175,6 +178,16 @@ impl Windows {
     /// Whether the host draws the menus and the toolbar ([`WordApp::with_host_chrome`]).
     pub(crate) fn host_draws_chrome(&self) -> bool {
         self.host_chrome
+    }
+
+    /// Hands a File page request to the host ([`WordApp::take_host_requests`]).
+    pub(crate) fn push_host_request(&mut self, request: crate::embed_api::HostRequest) {
+        self.host_requests.push(request);
+    }
+
+    /// The requests since the last call.
+    pub(crate) fn take_host_requests(&mut self) -> Vec<crate::embed_api::HostRequest> {
+        std::mem::take(&mut self.host_requests)
     }
 
     /// The key of the window whose state is in [`WordApp`]'s fields.

@@ -38,6 +38,17 @@ pub enum SaveStatus {
     NotSaved,
 }
 
+/// What the File page would have shown, for a host that draws the chrome to show its own way
+/// ([`WordApp::take_host_requests`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HostRequest {
+    /// File › Print: the host shows its print dialog over the `ui.printSettings`, `ui.printPage` and
+    /// `ui.printSubmit` commands.
+    Print,
+    /// File › Options.
+    Options,
+}
+
 /// The paragraph at the selection as the Paragraph group shows it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ParagraphState {
@@ -123,6 +134,16 @@ impl WordApp {
         self.canvas.focus_page(ctx);
         self.canvas.focus_page_after_pass();
     }
+
+    /// The Print and Options requests since the last call; with the host's chrome no File page opens for them.
+    pub fn take_host_requests(&mut self) -> Vec<HostRequest> {
+        self.windows.take_host_requests()
+    }
+
+    /// Print › Save these pages as PDF…: the save dialog, then the pages `ui.printPage` chose.
+    pub fn save_print_pdf(&mut self) {
+        self.print_pdf_dialog();
+    }
 }
 
 #[cfg(test)]
@@ -136,6 +157,16 @@ mod tests {
         let doc = app.session.normal_document();
         app.replace_startup_document(doc);
         app
+    }
+
+    #[test]
+    fn host_chrome_gets_print_and_options_instead_of_the_file_page() {
+        let mut app = app();
+        app.run("file.print", serde_json::json!({})).expect("print runs");
+        app.run("file.options", serde_json::json!({})).expect("options runs");
+        assert_eq!(app.take_host_requests(), [HostRequest::Print, HostRequest::Options]);
+        assert!(!app.ui.backstage, "no File page under the host's chrome");
+        assert!(app.take_host_requests().is_empty(), "taken once");
     }
 
     #[test]

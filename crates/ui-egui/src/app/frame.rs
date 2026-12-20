@@ -104,6 +104,11 @@ impl WordApp {
         // A host that draws its own menus and toolbar (`WordApp::with_host_chrome(false)`) gets the page and its panes
         // alone: no title bar, screen bar, ribbon or status bar.
         let own_chrome = !self.windows.host_draws_chrome();
+        // No File page under a host's chrome (Recover, Start, `ui.backstage`): it would draw its own side menu and
+        // window controls inside the host's tab.
+        if !own_chrome {
+            self.ui.backstage = false;
+        }
         let shell = if self.windows.embedded() { AppShell::embedded(key) } else { AppShell::new(key) }
             .mode_set(ScreenModeSet::Document)
             .screen_mode(Bind::given(mode))

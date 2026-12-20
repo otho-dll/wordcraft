@@ -742,6 +742,9 @@ impl WordApp {
                 "insertPicture" => self.pick_picture(),
                 "addFont" => self.pick_font(),
                 "loadSystemFonts" => self.load_system_fonts(),
+                // A host that draws the chrome has no File page: it shows Print and Options its own way.
+                "print" if self.windows.host_draws_chrome() => self.windows.push_host_request(crate::embed_api::HostRequest::Print),
+                "options" if self.windows.host_draws_chrome() => self.windows.push_host_request(crate::embed_api::HostRequest::Options),
                 "print" => {
                     let (was_shown, was_page) = (self.ui.backstage, self.ui.backstage_page.clone());
                     self.ui.backstage = true;
