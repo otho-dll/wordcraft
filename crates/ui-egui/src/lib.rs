@@ -41,6 +41,7 @@ pub mod credits;
 pub mod crop;
 pub mod dialogs;
 pub mod documents;
+pub mod embed_api;
 pub mod equation_tab;
 pub mod file_dialogs;
 pub mod font_download;
