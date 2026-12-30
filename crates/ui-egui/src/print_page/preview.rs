@@ -56,26 +56,31 @@ impl ThumbSource<usize> for SheetSource<'_> {
 
     fn render(&self, key: &usize, request: &ThumbRequest) -> ThumbRender {
         let Some(sheet) = self.sheets.get(*key) else { return ThumbRender::Blank };
-        let side = (request.side as usize).max(1);
-        let scale = side as f32 / sheet.width.max(sheet.height).max(1.0);
-        let w = ((sheet.width * scale).round() as usize).clamp(1, side);
-        let h = ((sheet.height * scale).round() as usize).clamp(1, side);
-        let mut image = ColorImage::filled([w, h], Color32::WHITE);
-        for slot in &sheet.slots {
-            let Some(pg) = self.lay.pages.get(slot.page) else { continue };
-            let k = (slot.width / pg.w).min(slot.height / pg.h);
-            let page_scale = k * scale;
-            if !(page_scale.is_finite() && page_scale > 0.0) {
-                continue;
-            }
-            let x0 = ((slot.x + (slot.width - pg.w * k) / 2.0) * scale).round() as i64;
-            let y0 = ((slot.y + (slot.height - pg.h * k) / 2.0) * scale).round() as i64;
-            let page = wordcraft_render::render_page(&self.app.session.doc, pg, page_scale, &preview_options(self.app));
-            let straight = page.to_straight();
-            composite_page(&mut image, &straight, (page.width as usize).max(1), x0, y0);
-        }
-        ThumbRender::Ready(image)
+        ThumbRender::Ready(draw_sheet(self.app, self.lay, sheet, request.side as usize))
     }
+}
+
+/// One imposed sheet as a picture whose longer side is `side` pixels.
+pub(super) fn draw_sheet(app: &WordApp, lay: &DocLayout, sheet: &wordcraft_engine::print::Sheet, side: usize) -> ColorImage {
+    let side = side.max(1);
+    let scale = side as f32 / sheet.width.max(sheet.height).max(1.0);
+    let w = ((sheet.width * scale).round() as usize).clamp(1, side);
+    let h = ((sheet.height * scale).round() as usize).clamp(1, side);
+    let mut image = ColorImage::filled([w, h], Color32::WHITE);
+    for slot in &sheet.slots {
+        let Some(pg) = lay.pages.get(slot.page) else { continue };
+        let k = (slot.width / pg.w).min(slot.height / pg.h);
+        let page_scale = k * scale;
+        if !(page_scale.is_finite() && page_scale > 0.0) {
+            continue;
+        }
+        let x0 = ((slot.x + (slot.width - pg.w * k) / 2.0) * scale).round() as i64;
+        let y0 = ((slot.y + (slot.height - pg.h * k) / 2.0) * scale).round() as i64;
+        let page = wordcraft_render::render_page(&app.session.doc, pg, page_scale, &preview_options(app));
+        let straight = page.to_straight();
+        composite_page(&mut image, &straight, (page.width as usize).max(1), x0, y0);
+    }
+    image
 }
 
 /// Composite straight RGBA page pixels over the paper, clipped to the physical sheet.

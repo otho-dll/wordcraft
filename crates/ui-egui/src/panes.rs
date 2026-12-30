@@ -15,7 +15,7 @@ use crate::WordApp;
 mod comments;
 mod host;
 mod inspector;
-mod nav;
+pub(crate) mod nav;
 mod side;
 mod state;
 

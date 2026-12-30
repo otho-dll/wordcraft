@@ -197,6 +197,18 @@ fn layout_of(app: &WordApp, cache: &mut Option<(LayoutKey, Arc<DocLayout>)>) -> 
     l
 }
 
+/// Sheet `sheet` (0-based, the last one when past the end) of the print job `params` describes, its longer side
+/// `side` pixels, with its number and the number of sheets: the preview of a host that draws its own print window.
+pub(crate) fn sheet_image(app: &mut WordApp, params: &Value, sheet: usize, side: usize) -> Result<(egui::ColorImage, usize, usize), String> {
+    let mut cache = app.print.layout.take();
+    let lay = layout_of(app, &mut cache);
+    app.print.layout = cache;
+    let sheets = wordcraft_engine::print::sheets(params, &lay, app.session.current_pages(&lay)).map_err(|e| e.to_string())?;
+    let at = sheet.min(sheets.len().saturating_sub(1));
+    let shown = sheets.get(at).ok_or("there is nothing to print")?;
+    Ok((preview::draw_sheet(app, &lay, shown, side), at, sheets.len()))
+}
+
 /// How the preview draws a page: tracked changes marked as the print job marks them, headers and
 /// footers at full strength (the preview is the printed page, not the editing view).
 pub(super) fn preview_options(app: &WordApp) -> wordcraft_render::RenderOptions {

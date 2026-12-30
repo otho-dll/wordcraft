@@ -289,18 +289,23 @@ fn headings(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
         }
     }
     if let Some((path, ..)) = go.and_then(|i| items.get(i)) {
-        let _ = app.run("caret.set", json!({"pos": Pos { story: StoryRef::Body, path: path.clone(), off: 0 }}));
-        // Align the chosen heading's page immediately against this pane, rather
-        // than the indeterminate minimum movement from scroll_to_rect.
-        app.canvas.nav_to_caret = true;
-        app.canvas.scroll_to_caret = false;
-        app.canvas.focus_page(ctx);
+        go_to(app, ctx, path);
     }
+}
+
+/// Put the caret at the start of the heading at `path` and bring it to the top of the page view.
+pub(crate) fn go_to(app: &mut WordApp, ctx: &egui::Context, path: &Path) {
+    let _ = app.run("caret.set", json!({"pos": Pos { story: StoryRef::Body, path: path.clone(), off: 0 }}));
+    // Align the chosen heading's page immediately against this pane, rather
+    // than the indeterminate minimum movement from scroll_to_rect.
+    app.canvas.nav_to_caret = true;
+    app.canvas.scroll_to_caret = false;
+    app.canvas.focus_page(ctx);
 }
 
 /// The body's headings (paragraphs with an outline level) in document order, as (path, level,
 /// text). A numbered heading starts with the number it shows (`2.1 Method`), as in Word.
-pub(super) fn nav_headings(doc: &Document) -> Vec<(Path, u8, String)> {
+pub(crate) fn nav_headings(doc: &Document) -> Vec<(Path, u8, String)> {
     // Every numbered paragraph advances the list counters, headings or not.
     let mut counters = Counters::default();
     let mut items = Vec::new();
