@@ -265,7 +265,7 @@ pub(super) fn tile_colors(env: &Env) -> TileColors {
     TileColors {
         page: page.page,
         page_line: page.page_line,
-        accent: rgb(color.accent.solid),
+        accent: rgb(color.accent.indicator),
         edge: rgb(color.line.control_edge),
         edge_disabled: rgb(color.line.border),
         text_disabled: rgb(color.text.disabled),

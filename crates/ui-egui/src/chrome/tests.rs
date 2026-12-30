@@ -1017,8 +1017,8 @@ fn title_bar_discord_button_keeps_accent_fill_and_icon_contrast_in_wide_and_narr
             }
 
             let env = craft::ui::runtime::env::Env::of_root(&h.ctx);
-            let accent_strong = to_color32(env.tokens.color.accent.strong);
-            let on_strong = to_color32(env.tokens.color.text.on_strong);
+            let accent_strong = to_color32(env.tokens.color.accent.fill);
+            let on_strong = to_color32(env.tokens.color.text.on_accent_fill);
 
             let mut shapes = Vec::new();
             collect_shapes(&h.output().shapes, &mut shapes);
@@ -1036,7 +1036,7 @@ fn title_bar_discord_button_keeps_accent_fill_and_icon_contrast_in_wide_and_narr
                 _ => None,
             });
             let bg = bg.unwrap_or_else(|| panic!("{theme} {width}: expected a filled background rect for Discord button {rect:?}"));
-            assert_eq!(bg.fill, accent_strong, "{theme} {width}: Discord button fill should be accent.strong");
+            assert_eq!(bg.fill, accent_strong, "{theme} {width}: Discord button fill should be accent.fill");
             if !expect_compact {
                 let min_pill_radius = (rect.height() / 2.0 - 1.5).floor().max(0.0) as u8;
                 assert!(
@@ -1055,7 +1055,7 @@ fn title_bar_discord_button_keeps_accent_fill_and_icon_contrast_in_wide_and_narr
             });
             assert!(
                 icon_tinted_on_strong,
-                "{theme} {width}: Discord icon inside {rect:?} must paint in text.on_strong ({on_strong:?}), not accent ink"
+                "{theme} {width}: Discord icon inside {rect:?} must paint in text.on_accent_fill ({on_strong:?}), not accent ink"
             );
 
             if !expect_compact {
@@ -1108,13 +1108,13 @@ fn discord_icons_distinguish_title_bar_pill_and_ribbon_accent() {
         crate::test_harness::frames(&mut h, 6);
 
         let env = craft::ui::runtime::env::Env::of_root(&h.ctx);
-        let on_strong = to_color32(env.tokens.color.text.on_strong);
-        let accent_solid = to_color32(env.tokens.color.accent.solid);
+        let on_strong = to_color32(env.tokens.color.text.on_accent_fill);
+        let accent_solid = to_color32(env.tokens.color.accent.indicator);
 
         let mut shapes = Vec::new();
         collect_shapes(&h.output().shapes, &mut shapes);
 
-        // 1. Title-bar button uses discordPill icon (single-ink text.on_strong).
+        // 1. Title-bar button uses discordPill icon (single-ink text.on_accent_fill).
         let title_bar_node = h.get_by_role_and_label(Role::Button, "Discord");
         let title_bar_rect = title_bar_node.rect();
         assert!(title_bar_rect.is_positive(), "{theme}: Title-bar Discord button must be laid out");
@@ -1126,7 +1126,7 @@ fn discord_icons_distinguish_title_bar_pill_and_ribbon_accent() {
             }
             _ => false,
         });
-        assert!(title_bar_icon_on_strong, "{theme}: Title-bar Discord icon inside {title_bar_rect:?} must paint in text.on_strong ({on_strong:?})");
+        assert!(title_bar_icon_on_strong, "{theme}: Title-bar Discord icon inside {title_bar_rect:?} must paint in text.on_accent_fill ({on_strong:?})");
 
         // 2. Ribbon Help › Community Discord button uses discord icon with class="accent".
         let ribbon_node = h
@@ -1143,7 +1143,7 @@ fn discord_icons_distinguish_title_bar_pill_and_ribbon_accent() {
             }
             _ => false,
         });
-        assert!(ribbon_icon_accent, "{theme}: Ribbon Community Discord icon inside {ribbon_rect:?} must paint in accent.solid ({accent_solid:?})");
+        assert!(ribbon_icon_accent, "{theme}: Ribbon Community Discord icon inside {ribbon_rect:?} must paint in accent.indicator ({accent_solid:?})");
     }
 }
 
